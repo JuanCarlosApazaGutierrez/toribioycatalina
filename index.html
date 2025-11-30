@@ -3,14 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🎬 Cine Romántico ❤️</title>
-  
-  <!-- Firebase -->
+  <title>🎬 Cine Catalina + Toribio ❤️</title>
+
   <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-storage-compat.js"></script>
-
   <style>
+    /* ... (Tu CSS permanece igual) ... */
     * {
       margin: 0;
       padding: 0;
@@ -310,32 +308,16 @@
 </head>
 
 <body>
-  <!-- Fondo de corazones flotantes -->
   <div class="hearts-background" id="heartsBackground"></div>
 
   <div class="container">
-    <!-- Header -->
     <header>
-      <h1>🎬 CINE ROMÁNTICO ❤️</h1>
-      <p class="subtitle">Sincroniza películas con tu novia</p>
+      <h1>🎬 CINE para Catalina + Toribio❤️</h1>
+      <p class="subtitle">Veamos pelis en nuestro espacio solo para los 2</p>
     </header>
 
-    <!-- Sección de carga de video -->
-    <div class="section">
-      <h2>📁 Cargar Película</h2>
-      <div class="flex-col">
-        <input type="file" id="fileInput" accept="video/*">
-        <button class="btn" onclick="uploadSelectedFile()">⬆️ Subir Video</button>
-      </div>
-      
-      <!-- Barra de progreso -->
-      <div id="progress-box">
-        <div id="progress-bar"></div>
-      </div>
-      <span id="pct"></span>
-    </div>
+    
 
-    <!-- Sección de sala -->
     <div class="section">
       <h2>🎪 Entrar a la Sala</h2>
       <div class="flex-col">
@@ -347,8 +329,16 @@
       </div>
     </div>
 
-    <!-- Reproductor de video -->
-    <video id="video" controls></video>
+    <iframe id="videoIframe" width="100%" height="500" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="display: none;"></iframe>
+    <video id="video" controls style="display: block;"></video>
+    <div class="section">
+      <h2>🔗 Yo me encargo de esta parte</h2>
+      <div class="flex-col">
+        <input id="videoURLInput" type="text" placeholder="Pega aquí el enlace de YouTube o MP4...">
+        <button class="btn" onclick="shareVideoURL()">🚀 Compartir Video</button>
+      </div>
+      <span id="pct"></span>
+    </div>
   </div>
 
   <script>
@@ -360,13 +350,14 @@
       authDomain: "mini-cine-juan.firebaseapp.com",
       databaseURL: "https://mini-cine-juan-default-rtdb.firebaseio.com",
       projectId: "mini-cine-juan",
-      storageBucket: "mini-cine-juan.appspot.com",
+      // SE ELIMINA storageBucket
       messagingSenderId: "1007809741190",
       appId: "1:1007809741190:web:30a97b9aa0e5ab755cac07"
     };
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
-    const storage = firebase.storage();
+    // SE ELIMINA LA INICIALIZACIÓN DE FIREBASE STORAGE
+    // const storage = firebase.storage();
 
     /* ============================================================
        2. VARIABLES LOCALES
@@ -382,18 +373,20 @@
        3. ELEMENTOS DEL DOM
        ============================================================ */
     const video = document.getElementById("video");
-    const fileInput = document.getElementById("fileInput");
+    const videoIframe = document.getElementById("videoIframe");
+    const videoURLInput = document.getElementById("videoURLInput");
     const roomInput = document.getElementById("roomId");
     const joinBtn = document.getElementById("joinBtn");
     const leaveBtn = document.getElementById("leaveBtn");
-    const progressBox = document.getElementById("progress-box");
-    const progressBar = document.getElementById("progress-bar");
     const pct = document.getElementById("pct");
     const heartsBackground = document.getElementById("heartsBackground");
+
+    // SE ELIMINAN elementos de carga: fileInput, progressBox, progressBar
 
     /* ============================================================
        4. ANIMACIONES DE CORAZONES
        ============================================================ */
+    // (Esta sección permanece intacta)
     function createFloatingHearts() {
       setInterval(() => {
         const heart = document.createElement("div");
@@ -433,77 +426,76 @@
 
     // Añadir ráfaga de corazones al hacer click en la pantalla
     document.addEventListener("click", (e) => {
-      if (joined && e.target === video) {
+      if (joined && (e.target === video || e.target === videoIframe)) {
         burstHearts(e.clientX, e.clientY);
       }
     });
 
     /* ============================================================
-       5. VISTA PREVIA INSTANTÁNEA
+       5. LÓGICA DE URL (REEMPLAZA VISTA PREVIA INSTANTÁNEA)
        ============================================================ */
-    fileInput.addEventListener("change", e => {
-      const file = e.target.files[0];
-      if (file) {
-        video.src = URL.createObjectURL(file);
-        video.load();
-        pct.textContent = "✅ Vista previa cargada (aún no se ha subido)";
-        burstHearts(window.innerWidth / 2, window.innerHeight / 2);
+    function getYouTubeEmbedUrl(url) {
+      // Función para extraer el ID de video de YouTube
+      const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+      const match = url.match(regExp);
+      if (match && match[2].length == 11) {
+        return `https://www.youtube.com/embed/${match[2]}?autoplay=1&enablejsapi=1`;
       }
-    });
+      return null;
+    }
 
-    /* ============================================================
-       6. BOTÓN PARA SUBIR VIDEO
-       ============================================================ */
-    function uploadSelectedFile() {
-      const file = fileInput.files[0];
-      if (!file) return alert("❌ Primero selecciona un video");
-      if (!roomRef) return alert("❌ Primero entra a una sala");
-      uploadFileAndShare(file);
+    function shareVideoURL() {
+      const url = videoURLInput.value.trim();
+      if (!url) return alert("❌ Pega un enlace de video o YouTube válido.");
+      if (!roomRef) return alert("❌ Primero entra a una sala.");
+
+      const youtubeUrl = getYouTubeEmbedUrl(url);
+      
+      let finalUrl = youtubeUrl || url; // Usa YouTube embed si es posible, sino usa la URL original
+      let videoType = youtubeUrl ? 'youtube' : 'mp4';
+
+      // Escribir la URL en Firebase Realtime Database
+      roomRef.update({
+        fileURL: finalUrl,
+        videoType: videoType,
+        lastUpdatedBy: clientId,
+        ts: firebase.database.ServerValue.TIMESTAMP
+      }).then(() => {
+        pct.textContent = "✅ Enlace compartido. ¡Cargando en 3 segundos!";
+        burstHearts(window.innerWidth / 2, window.innerHeight / 2);
+        // Recargar el reproductor para el host
+        loadVideoSource(finalUrl, videoType);
+      }).catch(error => {
+        console.error("Error al compartir URL:", error);
+        pct.textContent = "❌ Error al compartir el enlace.";
+      });
     }
 
     /* ============================================================
-       7. SUBIR VIDEO A FIREBASE + PROGRESO
+       6. FUNCIÓN DE CARGA DE VIDEO (MP4 o YouTube)
        ============================================================ */
-    async function uploadFileAndShare(file) {
-      progressBox.style.display = "block";
-      progressBar.style.width = "0%";
-      pct.textContent = "📤 Subiendo...";
+    function loadVideoSource(url, type) {
+        video.style.display = 'none';
+        videoIframe.style.display = 'none';
+        video.src = '';
+        videoIframe.src = '';
 
-      const fileName = `${Date.now()}_${clientId}_${file.name.replace(/\s+/g, '_')}`;
-      const storageRef = storage.ref(`rooms/${room}/${fileName}`);
-      const uploadTask = storageRef.put(file);
-
-      uploadTask.on(
-        "state_changed",
-        snap => {
-          const p = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
-          progressBar.style.width = p + "%";
-          progressBar.textContent = p + "%";
-          pct.textContent = `📤 Subiendo: ${p}%`;
-        },
-        err => {
-          console.error(err);
-          pct.textContent = "❌ Error al subir";
-        },
-        async () => {
-          const url = await uploadTask.snapshot.ref.getDownloadURL();
-          pct.textContent = "✅ ¡Subida completa!";
-          await roomRef.update({
-            fileURL: url,
-            fileName: file.name,
-            lastUpdatedBy: clientId,
-            ts: firebase.database.ServerValue.TIMESTAMP
-          });
-          video.src = url;
-          video.load();
-          progressBox.style.display = "none";
-          burstHearts(window.innerWidth / 2, window.innerHeight / 2);
+        if (type === 'youtube') {
+            videoIframe.style.display = 'block';
+            videoIframe.src = url;
+            pct.textContent = '🎥 Video de YouTube cargado.';
+            // La sincronización de YouTube es compleja sin la API completa, se confiará en el inicio de la reproducción.
+        } else {
+            video.style.display = 'block';
+            video.src = url;
+            video.load();
+            pct.textContent = '🎬 Video MP4/URL cargado.';
         }
-      );
     }
 
+
     /* ============================================================
-       8. UNIRSE A UNA SALA
+       7. UNIRSE A UNA SALA (Modificado para usar loadVideoSource)
        ============================================================ */
     async function joinRoom() {
       room = roomInput.value.trim();
@@ -514,7 +506,7 @@
       const data = snap.val();
 
       if (data && data.fileURL) {
-        video.src = data.fileURL;
+        loadVideoSource(data.fileURL, data.videoType);
       }
 
       applyRemoteState(data);
@@ -526,12 +518,13 @@
         applyRemoteState(d);
       });
 
+      // Solo sincronizamos el reproductor MP4/URL
       video.addEventListener("play", () => writeState({ playing: true }));
       video.addEventListener("pause", () => writeState({ playing: false }));
       video.addEventListener("seeked", () => writeState({ time: video.currentTime }));
 
       timeInterval = setInterval(() => {
-        if (!video.paused) {
+        if (video.style.display !== 'none' && !video.paused) {
           writeState({ time: video.currentTime });
         }
       }, 1000);
@@ -545,41 +538,53 @@
     }
 
     /* ============================================================
-       9. APLICAR ESTADO REMOTO
+       8. APLICAR ESTADO REMOTO (Modificado para cargar URL)
        ============================================================ */
     function applyRemoteState(data) {
       if (!data) return;
 
-      if (data.fileURL && video.src !== data.fileURL) {
-        video.src = data.fileURL;
-        video.load();
+      if (data.fileURL && video.src !== data.fileURL && videoIframe.src !== data.fileURL) {
+        // Carga la nueva URL si es diferente
+        loadVideoSource(data.fileURL, data.videoType);
+        isInitialSync = true;
       }
+      
+      // Sincronización de MP4/URL
+      if (video.style.display !== 'none') {
+          if (typeof data.time === "number") {
+            const diff = Math.abs(video.currentTime - data.time);
+            if (diff > 0.7) video.currentTime = data.time;
+          }
 
-      if (typeof data.time === "number") {
-        const diff = Math.abs(video.currentTime - data.time);
-        if (diff > 0.7) video.currentTime = data.time;
+          if (data.playing) {
+            if (video.paused) video.play().catch(() => {});
+          } else {
+            if (!video.paused) video.pause();
+          }
       }
-
-      if (data.playing) {
-        if (video.paused) video.play().catch(() => {});
-      } else {
-        if (!video.paused) video.pause();
+      
+      // La sincronización de YouTube es limitada sin la API.
+      if (data.videoType === 'youtube') {
+          pct.textContent = "🎥 Video de YouTube. Sincronización limitada.";
       }
     }
 
     /* ============================================================
-       10. ESCRIBIR ESTADO EN FIREBASE
+       9. ESCRIBIR ESTADO EN FIREBASE
        ============================================================ */
     function writeState(obj) {
       if (!roomRef) return;
       obj.lastUpdatedBy = clientId;
       obj.ts = firebase.database.ServerValue.TIMESTAMP;
-      obj.time = video.currentTime;
+      // Solo enviamos el tiempo si el reproductor MP4 está visible
+      if (video.style.display !== 'none') {
+        obj.time = video.currentTime;
+      }
       roomRef.update(obj);
     }
 
     /* ============================================================
-       11. SALIR DE LA SALA
+       10. SALIR DE LA SALA
        ============================================================ */
     function leaveRoom() {
       if (!joined) return;
@@ -590,10 +595,13 @@
       pct.textContent = "👋 Has salido de la sala";
       joined = false;
       video.src = "";
+      videoIframe.src = "";
+      video.style.display = 'block';
+      videoIframe.style.display = 'none';
     }
 
     /* ============================================================
-       12. EVENTOS DE BOTONES
+       11. EVENTOS DE BOTONES
        ============================================================ */
     joinBtn.onclick = joinRoom;
     leaveBtn.onclick = leaveRoom;
