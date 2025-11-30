@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎬 Cine Romántico ❤️</title>
+  
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-storage-compat.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1a0a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Partículas de corazones flotantes */
+    .hearts-background {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .heart {
+      position: absolute;
+      color: #ff1493;
+      opacity: 0.3;
+      font-size: 20px;
+      animation: float-down 8s infinite linear;
+    }
+
+    @keyframes float-down {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* Contenedor principal */
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      animation: fadeIn 1s ease-in;
+    }
+
+    h1 {
+      font-size: 3em;
+      background: linear-gradient(135deg, #ff1493, #ff69b4, #ffb6c1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+      text-shadow: 0 0 30px rgba(255, 20, 147, 0.3);
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 1.1em;
+      color: #ffb6c1;
+      letter-spacing: 2px;
+    }
+
+    /* Secciones */
+    .section {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 20, 147, 0.3);
+      border-radius: 20px;
+      padding: 30px;
+      margin: 20px 0;
+      box-shadow: 0 8px 32px rgba(255, 20, 147, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    .section:hover {
+      border-color: rgba(255, 20, 147, 0.6);
+      box-shadow: 0 8px 32px rgba(255, 20, 147, 0.2);
+    }
+
+    .section h2 {
+      color: #ff69b4;
+      margin-bottom: 20px;
+      font-size: 1.8em;
+    }
+
+    /* Inputs y campos */
+    input[type="file"],
+    input[type="text"] {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid #ff1493;
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: #fff;
+      font-size: 1em;
+      margin: 10px 0;
+      transition: all 0.3s ease;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    input[type="file"]::file-selector-button {
+      background: linear-gradient(135deg, #ff1493, #ff69b4);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #ffb6c1;
+      box-shadow: 0 0 20px rgba(255, 20, 147, 0.5);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Botones */
+    .btn {
+      background: linear-gradient(135deg, #ff1493, #ff69b4);
+      color: white;
+      padding: 14px 32px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      margin: 10px;
+      font-size: 1.05em;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(255, 20, 147, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(255, 20, 147, 0.5);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 2px solid #ff69b4;
+      color: #ffb6c1;
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 20, 147, 0.2);
+    }
+
+    .btn-danger {
+      background: rgba(100, 100, 100, 0.6);
+      border: 2px solid #888;
+      color: #ddd;
+      display: none;
+    }
+
+    .btn-danger:hover {
+      background: rgba(100, 100, 100, 0.8);
+      border-color: #aaa;
+    }
+
+    /* Video */
+    #video {
+      width: 100%;
+      max-width: 900px;
+      height: auto;
+      border-radius: 20px;
+      background: #000;
+      margin: 30px auto;
+      display: block;
+      box-shadow: 0 10px 50px rgba(255, 20, 147, 0.3);
+      border: 3px solid rgba(255, 20, 147, 0.5);
+      transition: all 0.3s ease;
+    }
+
+    #video:hover {
+      box-shadow: 0 15px 60px rgba(255, 20, 147, 0.5);
+    }
+
+    /* Barra de progreso */
+    #progress-box {
+      width: 100%;
+      max-width: 600px;
+      margin: 20px auto;
+      border: 2px solid rgba(255, 20, 147, 0.4);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(5px);
+    }
+
+    #progress-bar {
+      height: 25px;
+      width: 0%;
+      background: linear-gradient(90deg, #ff1493, #ff69b4);
+      transition: width 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 0.85em;
+      font-weight: bold;
+    }
+
+    #pct {
+      display: block;
+      margin-top: 10px;
+      text-align: center;
+      color: #ffb6c1;
+      font-weight: 600;
+    }
+
+    /* Flex containers */
+    .flex-center {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .flex-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+
+    /* Animaciones */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes heartBurst {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(0);
+        opacity: 0;
+      }
+    }
+
+    .heart-burst {
+      position: fixed;
+      font-size: 40px;
+      pointer-events: none;
+      animation: heartBurst 1s ease-out forwards;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 2em;
+      }
+
+      .section {
+        padding: 20px;
+      }
+
+      input[type="text"],
+      input[type="file"] {
+        max-width: 100%;
+      }
+
+      .btn {
+        padding: 12px 24px;
+        font-size: 0.95em;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Fondo de corazones flotantes -->
+  <div class="hearts-background" id="heartsBackground"></div>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <h1>🎬 CINE ROMÁNTICO ❤️</h1>
+      <p class="subtitle">Sincroniza películas con tu novia</p>
+    </header>
+
+    <!-- Sección de carga de video -->
+    <div class="section">
+      <h2>📁 Cargar Película</h2>
+      <div class="flex-col">
+        <input type="file" id="fileInput" accept="video/*">
+        <button class="btn" onclick="uploadSelectedFile()">⬆️ Subir Video</button>
+      </div>
+      
+      <!-- Barra de progreso -->
+      <div id="progress-box">
+        <div id="progress-bar"></div>
+      </div>
+      <span id="pct"></span>
+    </div>
+
+    <!-- Sección de sala -->
+    <div class="section">
+      <h2>🎪 Entrar a la Sala</h2>
+      <div class="flex-col">
+        <input id="roomId" type="text" placeholder="Ingresa el ID de la sala...">
+        <div class="flex-center">
+          <button class="btn" id="joinBtn">Entrar</button>
+          <button class="btn btn-danger" id="leaveBtn">Salir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reproductor de video -->
+    <video id="video" controls></video>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. CONFIGURACIÓN FIREBASE
+       ============================================================ */
+    const firebaseConfig = {
+      apiKey: "AIzaSyDWjMuO_lpJoDOJMT1KXKgQEvvZaeR9vo0",
+      authDomain: "mini-cine-juan.firebaseapp.com",
+      databaseURL: "https://mini-cine-juan-default-rtdb.firebaseio.com",
+      projectId: "mini-cine-juan",
+      storageBucket: "mini-cine-juan.appspot.com",
+      messagingSenderId: "1007809741190",
+      appId: "1:1007809741190:web:30a97b9aa0e5ab755cac07"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const storage = firebase.storage();
+
+    /* ============================================================
+       2. VARIABLES LOCALES
+       ============================================================ */
+    const clientId = Math.random().toString(36).slice(2);
+    let room = "";
+    let roomRef = null;
+    let joined = false;
+    let isInitialSync = true;
+    let timeInterval = null;
+
+    /* ============================================================
+       3. ELEMENTOS DEL DOM
+       ============================================================ */
+    const video = document.getElementById("video");
+    const fileInput = document.getElementById("fileInput");
+    const roomInput = document.getElementById("roomId");
+    const joinBtn = document.getElementById("joinBtn");
+    const leaveBtn = document.getElementById("leaveBtn");
+    const progressBox = document.getElementById("progress-box");
+    const progressBar = document.getElementById("progress-bar");
+    const pct = document.getElementById("pct");
+    const heartsBackground = document.getElementById("heartsBackground");
+
+    /* ============================================================
+       4. ANIMACIONES DE CORAZONES
+       ============================================================ */
+    function createFloatingHearts() {
+      setInterval(() => {
+        const heart = document.createElement("div");
+        heart.className = "heart";
+        heart.textContent = "❤️";
+        heart.style.left = Math.random() * 100 + "%";
+        heart.style.animationDuration = (5 + Math.random() * 4) + "s";
+        heartsBackground.appendChild(heart);
+        
+        setTimeout(() => heart.remove(), 12000);
+      }, 800);
+    }
+
+    function burstHearts(x, y) {
+      for (let i = 0; i < 12; i++) {
+        const heart = document.createElement("div");
+        heart.className = "heart-burst";
+        heart.textContent = "❤️";
+        heart.style.left = x + "px";
+        heart.style.top = y + "px";
+        
+        const angle = (i / 12) * Math.PI * 2;
+        const distance = 100;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance;
+        
+        heart.style.setProperty("--tx", tx + "px");
+        heart.style.setProperty("--ty", ty + "px");
+        
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 1100);
+      }
+    }
+
+    // Iniciar corazones flotantes
+    createFloatingHearts();
+
+    // Añadir ráfaga de corazones al hacer click en la pantalla
+    document.addEventListener("click", (e) => {
+      if (joined && e.target === video) {
+        burstHearts(e.clientX, e.clientY);
+      }
+    });
+
+    /* ============================================================
+       5. VISTA PREVIA INSTANTÁNEA
+       ============================================================ */
+    fileInput.addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (file) {
+        video.src = URL.createObjectURL(file);
+        video.load();
+        pct.textContent = "✅ Vista previa cargada (aún no se ha subido)";
+        burstHearts(window.innerWidth / 2, window.innerHeight / 2);
+      }
+    });
+
+    /* ============================================================
+       6. BOTÓN PARA SUBIR VIDEO
+       ============================================================ */
+    function uploadSelectedFile() {
+      const file = fileInput.files[0];
+      if (!file) return alert("❌ Primero selecciona un video");
+      if (!roomRef) return alert("❌ Primero entra a una sala");
+      uploadFileAndShare(file);
+    }
+
+    /* ============================================================
+       7. SUBIR VIDEO A FIREBASE + PROGRESO
+       ============================================================ */
+    async function uploadFileAndShare(file) {
+      progressBox.style.display = "block";
+      progressBar.style.width = "0%";
+      pct.textContent = "📤 Subiendo...";
+
+      const fileName = `${Date.now()}_${clientId}_${file.name.replace(/\s+/g, '_')}`;
+      const storageRef = storage.ref(`rooms/${room}/${fileName}`);
+      const uploadTask = storageRef.put(file);
+
+      uploadTask.on(
+        "state_changed",
+        snap => {
+          const p = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
+          progressBar.style.width = p + "%";
+          progressBar.textContent = p + "%";
+          pct.textContent = `📤 Subiendo: ${p}%`;
+        },
+        err => {
+          console.error(err);
+          pct.textContent = "❌ Error al subir";
+        },
+        async () => {
+          const url = await uploadTask.snapshot.ref.getDownloadURL();
+          pct.textContent = "✅ ¡Subida completa!";
+          await roomRef.update({
+            fileURL: url,
+            fileName: file.name,
+            lastUpdatedBy: clientId,
+            ts: firebase.database.ServerValue.TIMESTAMP
+          });
+          video.src = url;
+          video.load();
+          progressBox.style.display = "none";
+          burstHearts(window.innerWidth / 2, window.innerHeight / 2);
+        }
+      );
+    }
+
+    /* ============================================================
+       8. UNIRSE A UNA SALA
+       ============================================================ */
+    async function joinRoom() {
+      room = roomInput.value.trim();
+      if (!room) return alert("❌ Escribe un ID de sala");
+
+      roomRef = db.ref("rooms/" + room);
+      const snap = await roomRef.once("value");
+      const data = snap.val();
+
+      if (data && data.fileURL) {
+        video.src = data.fileURL;
+      }
+
+      applyRemoteState(data);
+
+      roomRef.on("value", snap => {
+        const d = snap.val();
+        if (!d) return;
+        if (d.lastUpdatedBy === clientId) return;
+        applyRemoteState(d);
+      });
+
+      video.addEventListener("play", () => writeState({ playing: true }));
+      video.addEventListener("pause", () => writeState({ playing: false }));
+      video.addEventListener("seeked", () => writeState({ time: video.currentTime }));
+
+      timeInterval = setInterval(() => {
+        if (!video.paused) {
+          writeState({ time: video.currentTime });
+        }
+      }, 1000);
+
+      joined = true;
+      joinBtn.style.display = "none";
+      leaveBtn.style.display = "inline-block";
+      
+      alert("✅ ¡Sala lista! Comparte el ID: " + room + " con tu novia");
+      burstHearts(window.innerWidth / 2, window.innerHeight / 2);
+    }
+
+    /* ============================================================
+       9. APLICAR ESTADO REMOTO
+       ============================================================ */
+    function applyRemoteState(data) {
+      if (!data) return;
+
+      if (data.fileURL && video.src !== data.fileURL) {
+        video.src = data.fileURL;
+        video.load();
+      }
+
+      if (typeof data.time === "number") {
+        const diff = Math.abs(video.currentTime - data.time);
+        if (diff > 0.7) video.currentTime = data.time;
+      }
+
+      if (data.playing) {
+        if (video.paused) video.play().catch(() => {});
+      } else {
+        if (!video.paused) video.pause();
+      }
+    }
+
+    /* ============================================================
+       10. ESCRIBIR ESTADO EN FIREBASE
+       ============================================================ */
+    function writeState(obj) {
+      if (!roomRef) return;
+      obj.lastUpdatedBy = clientId;
+      obj.ts = firebase.database.ServerValue.TIMESTAMP;
+      obj.time = video.currentTime;
+      roomRef.update(obj);
+    }
+
+    /* ============================================================
+       11. SALIR DE LA SALA
+       ============================================================ */
+    function leaveRoom() {
+      if (!joined) return;
+      if (roomRef) roomRef.off();
+      clearInterval(timeInterval);
+      joinBtn.style.display = "inline-block";
+      leaveBtn.style.display = "none";
+      pct.textContent = "👋 Has salido de la sala";
+      joined = false;
+      video.src = "";
+    }
+
+    /* ============================================================
+       12. EVENTOS DE BOTONES
+       ============================================================ */
+    joinBtn.onclick = joinRoom;
+    leaveBtn.onclick = leaveRoom;
+  </script>
+</body>
+</html>
